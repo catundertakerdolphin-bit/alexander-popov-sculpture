@@ -1,0 +1,9 @@
+export const SIZE_LABELS={small:'До 30 см',medium:'30–60 см',large:'Больше 60 см',unknown:'Размер не указан'};
+export const MATERIALS=['Бронза','Гипс','Пластилин','Смешанная техника','Не определён'];
+export const normalise=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё','е').trim();
+export function maxDimension(variant){const values=variant.dimensionValues?.filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>0)||[];return values.length?Math.max(...values):null;}
+export function sizeGroup(variant){const max=maxDimension(variant);return max===null?'unknown':max<=30?'small':max<=60?'medium':'large';}
+export function matchingVariants(work,filters){return work.variants.filter(v=>(!filters.materials.length||v.materialTags.some(m=>filters.materials.includes(m)))&&(!filters.sizes.length||filters.sizes.includes(sizeGroup(v))));}
+export function filterWorks(works,filters){const words=normalise(filters.query).split(/\s+/).filter(Boolean);return works.filter(w=>words.every(word=>normalise([w.title,w.description,...w.variants.map(v=>v.material)].join(' ')).includes(word))&&matchingVariants(w,filters).length);}
+export function sortWorks(works,filters){const copy=[...works];if(filters.sort==='title')return copy.sort((a,b)=>a.title.localeCompare(b.title,'ru'));if(['small','large'].includes(filters.sort)){const dim=w=>{const ds=matchingVariants(w,filters).map(maxDimension).filter(x=>x!==null);return ds.length?Math.min(...ds):null;};return copy.sort((a,b)=>{const x=dim(a),y=dim(b);if(x===null)return y===null?0:1;if(y===null)return-1;return filters.sort==='small'?x-y:y-x;});}return copy;}
+export function workCount(count){const n=count%100;if(n>=11&&n<=14)return `${count} работ`;return `${count} ${count%10===1?'работа':count%10>=2&&count%10<=4?'работы':'работ'}`;}
